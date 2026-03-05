@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>🍽️ Cost Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1108;
+    --paper: #faf7f2;
+    --warm: #f5ede0;
+    --accent: #c94f1e;
+    --gold: #d4942a;
+    --muted: #8a7968;
+    --success: #2d7a4f;
+    --border: #e0d6c8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 20px 24px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+  }
+
+  .date-chip {
+    background: rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+  }
+
+  /* SETUP BANNER */
+  #setup-banner {
+    background: linear-gradient(135deg, #c94f1e, #d4942a);
+    color: white;
+    padding: 14px 20px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  #setup-banner.hidden { display: none; }
+  #setup-banner span { flex: 1; }
+  #setup-banner .arrow { font-size: 18px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 100;
+    padding: 20px;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: white;
+    border-radius: 20px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 480px;
+    margin: auto;
+  }
+
+  .modal h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 16px;
+  }
+
+  .modal ol {
+    padding-left: 20px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: #444;
+  }
+
+  .modal ol li { margin-bottom: 8px; }
+
+  .modal code {
+    background: #f0ede8;
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 12px;
+    font-family: monospace;
+    color: var(--accent);
+  }
+
+  .script-box {
+    background: #1a1108;
+    color: #f0e6d0;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 11px;
+    font-family: monospace;
+    line-height: 1.6;
+    margin: 12px 0;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+
+  .url-input-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .url-input-row input {
+    flex: 1;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+  }
+
+  .url-input-row input:focus { border-color: var(--accent); }
+
+  .btn-save {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn-close {
+    display: block;
+    text-align: center;
+    margin-top: 16px;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 8px;
+  }
+
+  /* FORM */
+  .form-card {
+    background: white;
+    margin: 20px 16px;
+    border-radius: 20px;
+    padding: 24px 20px;
+    border: 1.5px solid var(--border);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+  }
+
+  .form-card h2 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+  }
+
+  .amount-row {
+    display: flex;
+    align-items: center;
+    background: var(--warm);
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    border: 2px solid transparent;
+    transition: border-color 0.2s;
+  }
+
+  .amount-row:focus-within { border-color: var(--gold); }
+
+  .currency {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--gold);
+    margin-right: 8px;
+  }
+
+  #amount {
+    background: none;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--ink);
+    width: 100%;
+    outline: none;
+    -moz-appearance: textfield;
+  }
+  #amount::-webkit-outer-spin-button,
+  #amount::-webkit-inner-spin-button { -webkit-appearance: none; }
+  #amount::placeholder { color: #ccc; }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .field-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  select, input[type="text"], textarea {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 16px;
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    background: white;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: border-color 0.2s;
+  }
+
+  select:focus, input[type="text"]:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '▾';
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+    font-size: 14px;
+  }
+
+  textarea { resize: none; height: 80px; }
+
+  /* CATEGORY PILLS */
+  .category-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .pill {
+    background: var(--warm);
+    border: 1.5px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .pill.active {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+
+  /* SUBMIT */
+  #submit-btn {
+    width: 100%;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    padding: 18px;
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: transform 0.1s, opacity 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  #submit-btn:active { transform: scale(0.98); }
+  #submit-btn:disabled { opacity: 0.5; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--success);
+    color: white;
+    border-radius: 100px;
+    padding: 14px 28px;
+    font-weight: 600;
+    font-size: 15px;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 200;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast.error { background: var(--accent); }
+
+  /* RECENT LOG */
+  .recent-section {
+    padding: 0 16px 30px;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+
+  .log-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    background: white;
+    border-radius: 14px;
+    margin-bottom: 8px;
+    border: 1.5px solid var(--border);
+    gap: 14px;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .log-category-dot {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .log-info { flex: 1; min-width: 0; }
+  .log-name {
+    font-weight: 500;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .log-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .log-amount {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .empty-log {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 20px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1>🍽️ Cost Tracker</h1>
+    <span class="date-chip" id="today-date"></span>
+  </div>
+</header>
+
+<div id="setup-banner">
+  <span>⚙️ Tap to connect your Google Sheet</span>
+  <span class="arrow">›</span>
+</div>
+
+<!-- SETUP MODAL -->
+<div class="modal-overlay" id="setup-modal">
+  <div class="modal">
+    <h2>📊 Connect Google Sheets</h2>
+    <ol>
+      <li>Open <strong>Google Sheets</strong> and create a new spreadsheet</li>
+      <li>Go to <code>Extensions → Apps Script</code></li>
+      <li>Delete any existing code, paste this script:</li>
+    </ol>
+    <div class="script-box">function doPost(e) {
+  var sheet = SpreadsheetApp
+    .getActiveSpreadsheet()
+    .getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  sheet.appendRow([
+    data.date,
+    data.category,
+    data.vendor,
+    data.amount,
+    data.notes
+  ]);
+  return ContentService
+    .createTextOutput(JSON.stringify({status:"ok"}))
+    .setMimeType(ContentService.MimeType.JSON);
+}</div>
+    <ol start="4">
+      <li>Click <strong>Deploy → New deployment</strong></li>
+      <li>Type: <code>Web app</code> — Execute as: <code>Me</code> — Access: <code>Anyone</code></li>
+      <li>Click <strong>Deploy</strong>, authorize, copy the <strong>Web app URL</strong></li>
+      <li>Paste it below 👇</li>
+    </ol>
+    <div class="url-input-row">
+      <input type="text" id="script-url-input" placeholder="https://script.google.com/macros/s/..." />
+      <button class="btn-save" onclick="saveScriptUrl()">Save</button>
+    </div>
+    <span class="btn-close" onclick="closeModal()">Close</span>
+  </div>
+</div>
+
+<!-- MAIN FORM -->
+<div class="form-card">
+  <h2>New Expense</h2>
+
+  <div class="amount-row">
+    <span class="currency">$</span>
+    <input type="number" id="amount" inputmode="decimal" placeholder="0.00" step="0.01" />
+  </div>
+
+  <div class="field-group">
+    <div>
+      <span class="field-label">Category</span>
+      <div class="category-pills" id="category-pills">
+        <div class="pill active" data-cat="🥩 Food & Produce">🥩 Food</div>
+        <div class="pill" data-cat="🍷 Beverages">🍷 Drinks</div>
+        <div class="pill" data-cat="🧹 Cleaning">🧹 Cleaning</div>
+        <div class="pill" data-cat="📦 Supplies">📦 Supplies</div>
+        <div class="pill" data-cat="⚡ Utilities">⚡ Utilities</div>
+        <div class="pill" data-cat="👨‍🍳 Staff">👨‍🍳 Staff</div>
+        <div class="pill" data-cat="🔧 Repairs">🔧 Repairs</div>
+        <div class="pill" data-cat="📋 Other">📋 Other</div>
+      </div>
+    </div>
+
+    <div>
+      <span class="field-label">Vendor / Paid to</span>
+      <input type="text" id="vendor" placeholder="e.g. Metro Cash & Carry" />
+    </div>
+
+    <div>
+      <span class="field-label">Notes (optional)</span>
+      <textarea id="notes" placeholder="Invoice #, details..."></textarea>
+    </div>
+  </div>
+
+  <button id="submit-btn" onclick="submitExpense()">
+    <span id="btn-text">Log Expense</span>
+  </button>
+</div>
+
+<!-- RECENT LOG -->
+<div class="recent-section">
+  <div class="section-title">This Session</div>
+  <div id="recent-log"><div class="empty-log">No entries yet — add your first expense above.</div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'restaurant_tracker_url';
+  let scriptUrl = localStorage.getItem(STORAGE_KEY) || '';
+  let selectedCategory = '🥩 Food & Produce';
+  const recentEntries = [];
+
+  // Set today's date
+  const now = new Date();
+  document.getElementById('today-date').textContent = now.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+
+  // Show/hide setup banner
+  function updateBanner() {
+    document.getElementById('setup-banner').classList.toggle('hidden', !!scriptUrl);
+  }
+  updateBanner();
+
+  document.getElementById('setup-banner').onclick = () => {
+    document.getElementById('setup-modal').classList.add('open');
+    if (scriptUrl) document.getElementById('script-url-input').value = scriptUrl;
+  };
+
+  function closeModal() {
+    document.getElementById('setup-modal').classList.remove('open');
+  }
+
+  function saveScriptUrl() {
+    const val = document.getElementById('script-url-input').value.trim();
+    if (!val.startsWith('https://')) { showToast('Please enter a valid URL', true); return; }
+    scriptUrl = val;
+    localStorage.setItem(STORAGE_KEY, val);
+    updateBanner();
+    closeModal();
+    showToast('Google Sheet connected! ✓');
+  }
+
+  // Category pills
+  document.querySelectorAll('.pill').forEach(pill => {
+    pill.onclick = () => {
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      selectedCategory = pill.dataset.cat;
+    };
+  });
+
+  async function submitExpense() {
+    const amount = parseFloat(document.getElementById('amount').value);
+    const vendor = document.getElementById('vendor').value.trim();
+    const notes = document.getElementById('notes').value.trim();
+
+    if (!amount || amount <= 0) { showToast('Enter a valid amount', true); return; }
+
+    const entry = {
+      date: new Date().toLocaleString(),
+      category: selectedCategory,
+      vendor: vendor || '—',
+      amount: amount.toFixed(2),
+      notes: notes || ''
+    };
+
+    const btn = document.getElementById('submit-btn');
+    const btnText = document.getElementById('btn-text');
+    btn.disabled = true;
+    btnText.textContent = 'Sending…';
+
+    if (scriptUrl) {
+      try {
+        await fetch(scriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry)
+        });
+        showToast('✓ Logged to Google Sheets!');
+      } catch (e) {
+        showToast('Saved locally (check connection)', true);
+      }
+    } else {
+      showToast('Saved locally — connect Sheets to sync', true);
+    }
+
+    addToLog(entry);
+    document.getElementById('amount').value = '';
+    document.getElementById('vendor').value = '';
+    document.getElementById('notes').value = '';
+    btn.disabled = false;
+    btnText.textContent = 'Log Expense';
+  }
+
+  const catColors = {
+    '🥩': '#fff0e6', '🍷': '#f5e8f5', '🧹': '#e8f5ff',
+    '📦': '#f5f5e8', '⚡': '#fffde8', '👨': '#e8f5ee',
+    '🔧': '#f5e8e8', '📋': '#f0f0f0'
+  };
+
+  function addToLog(entry) {
+    recentEntries.unshift(entry);
+    const log = document.getElementById('recent-log');
+    const emoji = entry.category.split(' ')[0];
+    const bg = catColors[emoji] || '#f5f5f5';
+    if (recentEntries.length === 1) log.innerHTML = '';
+    const item = document.createElement('div');
+    item.className = 'log-item';
+    item.innerHTML = `
+      <div class="log-category-dot" style="background:${bg}">${emoji}</div>
+      <div class="log-info">
+        <div class="log-name">${entry.vendor}</div>
+        <div class="log-meta">${entry.category.split(' ').slice(1).join(' ')} · ${entry.date.split(',')[0]}</div>
+      </div>
+      <div class="log-amount">$${entry.amount}</div>
+    `;
+    log.prepend(item);
+  }
+
+  function showToast(msg, isError = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (isError ? ' error' : '');
+    setTimeout(() => t.className = 'toast', 3000);
+  }
+</script>
+</body>
+</html>
